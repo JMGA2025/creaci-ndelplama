@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Física del Plasma: Estado de la Materia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #020617; /* Slate 950 - Más oscuro y profundo */
+            color: white;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif; /* Tipografía más técnica */
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1; 
+        }
+        
+        /* TÍTULO CON ASPECTO GASEOSO / ENERGÉTICO */
+        .main-title {
+            position: absolute;
+            top: 25px; 
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            pointer-events: none;
+            z-index: 15;
+            width: 100%;
+            max-width: 600px;
+        }
+        .main-title h1 {
+            font-size: 2.2rem;
+            font-weight: 900;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            margin: 0;
+            
+            /* Efecto Gaseoso / Neón */
+            color: rgba(255, 255, 255, 0.9);
+            text-shadow: 
+                0 0 10px rgba(59, 130, 246, 0.8),
+                0 0 20px rgba(59, 130, 246, 0.6),
+                0 0 40px rgba(59, 130, 246, 0.4);
+            
+            /* Animación sutil de "respiración" del gas */
+            animation: plasma-pulse 4s ease-in-out infinite;
+        }
+        
+        .main-title p {
+            font-size: 0.85rem;
+            color: rgba(148, 163, 184, 0.8); /* Slate 400 */
+            margin-top: 5px;
+            font-weight: 300;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        @keyframes plasma-pulse {
+            0%, 100% {
+                opacity: 0.9;
+                text-shadow: 
+                    0 0 10px rgba(59, 130, 246, 0.8),
+                    0 0 20px rgba(59, 130, 246, 0.6),
+                    0 0 30px rgba(59, 130, 246, 0.4);
+            }
+            50% {
+                opacity: 1;
+                text-shadow: 
+                    0 0 15px rgba(96, 165, 250, 0.9),
+                    0 0 30px rgba(59, 130, 246, 0.8),
+                    0 0 50px rgba(37, 99, 235, 0.6),
+                    0 0 70px rgba(37, 99, 235, 0.4);
+            }
+        }
+        
+        /* PANELES UI - Estilo más minimalista y técnico */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.7); /* Más transparente */
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(8px);
+            border-radius: 8px; /* Bordes menos redondos, más técnicos */
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            z-index: 20;
+        }
+
+        .info-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 12px 16px;
+            min-width: 180px;
+        }
+
+        .legend {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 12px;
+            font-size: 0.75rem;
+            pointer-events: none;
+            max-width: 180px;
+        }
+
+        /* Panel Inferior: Controles */
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 550px;
+            padding: 15px 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .dot {
+            height: 6px;
+            width: 6px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            box-shadow: 0 0 4px currentColor; /* Glow en los puntos de la leyenda */
+        }
+
+        /* Slider más fino */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+            margin: 8px 0;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #f8fafc;
+            cursor: pointer;
+            margin-top: -7px;
+            box-shadow: 0 0 10px rgba(255,255,255,0.8);
+            border: 1px solid #cbd5e1;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 2px; /* Track muy fino */
+            cursor: pointer;
+            background: linear-gradient(90deg, #3b82f6 0%, #a855f7 50%, #ef4444 100%);
+        }
+
+        .status-text {
+            font-family: 'Courier New', monospace; /* Fuente monoespaciada para datos */
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .temp-display {
+            font-family: 'Courier New', monospace;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #fbbf24;
+            display: block;
+            margin-top: 4px;
+            text-shadow: 0 0 10px rgba(251, 191, 36, 0.3);
+        }
+        .sub-data {
+            font-family: 'Courier New', monospace;
+            font-size: 0.7rem;
+            color: #94a3b8;
+        }
+
+        /* Campo Eléctrico Visual */
+        .electric-field-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 15px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+        .plate {
+            width: 4px; /* Placas muy finas, estilo electrodo */
+            height: 70%;
+            background: rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-top: 60px;
+            box-shadow: 0 0 15px rgba(255,255,255,0.1);
+        }
+        .plate-neg { border-left: 1px solid rgba(59, 130, 246, 0.6); }
+        .plate-pos { border-right: 1px solid rgba(239, 68, 68, 0.6); }
+        
+        /* Switch minimalista */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider-toggle {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #1e293b;
+            transition: .3s;
+            border-radius: 2px; /* Cuadrado */
+            border: 1px solid #334155;
+        }
+        .slider-toggle:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 12px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #94a3b8;
+            transition: .3s;
+            border-radius: 1px;
+        }
+        input:checked + .slider-toggle { background-color: #3b82f6; border-color: #3b82f6; }
+        input:checked + .slider-toggle:before { transform: translateX(20px); background-color: white; }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-title { 
+                top: 100px; /* Debajo de los paneles en móvil */
+            }
+            .main-title h1 { font-size: 1.5rem; letter-spacing: 4px; }
+            .info-panel, .legend { top: 10px; }
+            .controls { bottom: 20px; padding: 12px 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Título Conceptual Principal con Efecto Gaseoso -->
+    <div class="main-title">
+        <h1>PLASMA</h1>
+        <p>Dinámica de Gases Ionizados</p>
+    </div>
+
+    <!-- Overlay Visual del Campo Eléctrico -->
+    <div id="electricFieldUI" class="electric-field-overlay">
+        <div class="plate plate-pos"></div>
+        <div style="text-align:center; color:rgba(255,255,255,0.08); font-size: 6rem; font-weight: 100; font-family: 'Courier New';">
+            ⟶ E ⟶
+        </div>
+        <div class="plate plate-neg"></div>
+    </div>
+
+    <!-- Panel Superior Izquierdo: DATOS -->
+    <div class="info-panel glass-panel" id="infoBox">
+        <div id="statusText" class="status-text text-blue-400">ESTADO: GAS</div>
+        <span id="tempValue" class="temp-display">20 °C</span>
+        <div id="ionizationText" class="sub-data mt-1">IONIZACIÓN: 0.0%</div>
+    </div>
+
+    <!-- Panel Superior Derecho: LEYENDA TÉCNICA -->
+    <div class="legend glass-panel" id="legendBox">
+        <div class="font-bold mb-2 text-gray-400 text-[10px] tracking-widest uppercase border-b border-gray-700 pb-1">Partículas</div>
+        <div class="mb-1 flex items-center text-gray-300"><span class="dot bg-blue-500 text-blue-500"></span> N₂ (Neutro)</div>
+        <div class="mb-1 flex items-center text-gray-300"><span class="dot bg-green-500 text-green-500"></span> O₂ (Neutro)</div>
+        <div class="mt-2 pt-1 border-t border-gray-700">
+            <div class="mb-1 flex items-center text-red-400"><span class="dot bg-red-500 text-red-500"></span> Catión (+)</div>
+            <div class="flex items-center text-yellow-300"><span class="dot bg-yellow-300 text-yellow-300"></span> Electrón (-)</div>
+        </div>
+    </div>
+
+    <canvas id="simCanvas"></canvas>
+
+    <!-- Panel Inferior: CONTROLES -->
+    <div class="controls glass-panel" id="controlsBox">
+        
+        <!-- Slider Temperatura -->
+        <div>
+            <div class="flex justify-between text-[10px] text-gray-400 tracking-wider uppercase font-mono">
+                <span>T. Ambiente</span>
+                <span>Arco Voltaico</span>
+            </div>
+            <input type="range" id="tempSlider" min="0" max="100" value="0">
+        </div>
+
+        <div class="flex gap-4 mt-1">
+            <!-- Toggle Circuito -->
+            <div class="flex-1 flex items-center justify-between bg-slate-900/50 p-2 rounded border border-slate-700 h-12">
+                <div class="flex flex-col">
+                    <span class="text-xs font-bold text-gray-300 uppercase tracking-wide">Campo Eléctrico</span>
+                    <span class="text-[9px] text-gray-500">Aplicar diferencia de potencial</span>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="fieldToggle">
+                    <span class="slider-toggle"></span>
+                </label>
+            </div>
+
+            <!-- Botón Reset -->
+            <button id="resetBtn" class="px-4 bg-slate-800 hover:bg-slate-700 text-gray-300 text-xs font-semibold rounded border border-slate-600 h-12 flex flex-col justify-center items-center shadow-lg transition-all active:scale-95">
+                <span class="uppercase tracking-wider text-[9px]">Reset</span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" class="mt-0.5 opacity-70">
+                    <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+                    <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const slider = document.getElementById('tempSlider');
+    const statusText = document.getElementById('statusText');
+    const tempValue = document.getElementById('tempValue');
+    const ionizationText = document.getElementById('ionizationText');
+    const fieldToggle = document.getElementById('fieldToggle');
+    const electricFieldUI = document.getElementById('electricFieldUI');
+    const controlsBox = document.getElementById('controlsBox');
+    const infoBox = document.getElementById('infoBox');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let width, height;
+    let safeTop = 0;
+    let safeBottom = 0;
+    let particles = [];
+    const particleCount = 60; // Un poco más de densidad para aspecto "gas"
+    
+    // Configuración
+    let sliderValue = 0; 
+    let temperatureC = 20; 
+    const ionizationThresholdVal = 60;
+    let electricFieldActive = false;
+    
+    function resize() {
+        width = window.innerWidth || 800; 
+        height = window.innerHeight || 600;
+        canvas.width = width;
+        canvas.height = height;
+        
+        // Zonas seguras
+        const topUIHeight = infoBox.offsetHeight || 80;
+        
+        // Ajuste dinámico de márgenes
+        if (width < 768) {
+            // En móvil, el título está abajo, necesitamos más espacio arriba
+            safeTop = topUIHeight + 80; 
+        } else {
+            // En escritorio, el título está arriba pero centrado, usamos margen estándar
+            safeTop = topUIHeight + 20; 
+        }
+        
+        const bottomUIHeight = controlsBox.offsetHeight || 120;
+        safeBottom = height - bottomUIHeight - 30;
+        
+        // Safety checks
+        if (safeBottom - safeTop < 100) {
+            safeTop = 20; 
+            safeBottom = height - 10;
+        }
+    }
+    
+    window.addEventListener('resize', resize);
+    setTimeout(resize, 100);
+
+    class Atom {
+        constructor() {
+            this.type = Math.random() < 0.21 ? 'O' : 'N'; 
+            // Colores más vibrantes para el modo oscuro profundo
+            this.color = this.type === 'O' ? '#4ade80' : '#60a5fa'; // Green-400 / Blue-400
+            this.mass = this.type === 'O' ? 1.1 : 1.0;
+            this.reset(true);
+        }
+
+        reset(startAtCenter = false) {
+            this.x = Math.random() * width;
+            if (startAtCenter) {
+                const centerY = safeTop + (safeBottom - safeTop) / 2;
+                this.y = centerY + (Math.random() - 0.5) * 100;
+            } else {
+                const range = Math.max(20, safeBottom - safeTop);
+                this.y = Math.random() * range + safeTop;
+            }
+            this.vx = (Math.random() - 0.5) * 0.5;
+            this.vy = (Math.random() - 0.5) * 0.5;
+            this.isIonized = false;
+            this.electronX = 0; 
+            this.electronY = 0;
+            this.electronVx = 0;
+            this.electronVy = 0;
+            this.angle = Math.random() * Math.PI * 2;
+        }
+
+        update() {
+            const speedFactor = 0.5 + (sliderValue / 12); // Un poco más reactivo
+            
+            // Movimiento Browniano (Gas)
+            if (Math.random() < 0.2) {
+                const jitter = (sliderValue / 100) * 0.2 + 0.05;
+                this.vx += (Math.random() - 0.5) * jitter;
+                this.vy += (Math.random() - 0.5) * jitter;
+            }
+            this.vx *= 0.99;
+            this.vy *= 0.99;
+
+            if (electricFieldActive && this.isIonized) {
+                this.vx += 0.35; 
+                if (this.vx > 9) this.vx = 9;
+            }
+
+            this.x += this.vx * speedFactor;
+            this.y += this.vy * speedFactor;
+
+            // Loop Horizontal
+            if (electricFieldActive && this.isIonized) {
+                if (this.x > width + 15) this.x = -15;
+                else if (this.x < -15) this.x = width + 15;
+            } else {
+                if (this.x < 15) { this.x = 15; this.vx *= -1; }
+                if (this.x > width - 15) { this.x = width - 15; this.vx *= -1; }
+            }
+            
+            // Rebotes Verticales
+            if (this.y < safeTop + 15) {
+                this.y = safeTop + 15;
+                this.vy = Math.abs(this.vy); 
+            }
+            if (this.y > safeBottom - 15) {
+                this.y = safeBottom - 15;
+                this.vy = -Math.abs(this.vy); 
+            }
+            if (this.y > height) this.y = safeBottom - 20;
+            if (this.y < 0) this.y = safeTop + 20;
+
+            // Ionización
+            let ionizationProb = 0;
+            if (sliderValue > ionizationThresholdVal) {
+                ionizationProb = (sliderValue - ionizationThresholdVal) / 25;
+            }
+
+            if (!this.isIonized && Math.random() < ionizationProb * 0.05) {
+                this.ionize();
+            } 
+            else if (this.isIonized && sliderValue < ionizationThresholdVal) {
+                const recombinationProb = sliderValue < 20 ? 0.2 : 0.05;
+                if (Math.random() < recombinationProb) {
+                    this.deionize();
+                }
+            }
+
+            // Electrón
+            if (this.isIonized) {
+                if (electricFieldActive) {
+                    this.electronVx -= 0.8; 
+                    if (this.electronVx < -13) this.electronVx = -13;
+                }
+
+                this.electronX += this.electronVx * speedFactor * 1.5; 
+                this.electronY += this.electronVy * speedFactor * 1.5;
+
+                if (electricFieldActive) {
+                    if (this.electronX < -10) this.electronX = width + 10;
+                    else if (this.electronX > width + 10) this.electronX = -10;
+                } else {
+                    if (this.electronX < 0 || this.electronX > width) this.electronVx *= -1;
+                }
+
+                if (this.electronY < safeTop) {
+                     this.electronY = safeTop + 2; 
+                     this.electronVy *= -1;
+                }
+                if (this.electronY > safeBottom) {
+                    this.electronY = safeBottom - 2;
+                    this.electronVy *= -1;
+                }
+
+            } else {
+                this.angle += 0.15 * speedFactor;
+                const orbitRadius = 13;
+                const targetX = this.x + Math.cos(this.angle) * orbitRadius;
+                const targetY = this.y + Math.sin(this.angle) * orbitRadius;
+                
+                this.electronX += (targetX - this.electronX) * 0.4;
+                this.electronY += (targetY - this.electronY) * 0.4;
+            }
+        }
+
+        ionize() {
+            this.isIonized = true;
+            this.electronVx = (Math.random() - 0.5) * 7;
+            this.electronVy = (Math.random() - 0.5) * 7;
+        }
+
+        deionize() {
+            this.isIonized = false;
+        }
+
+        draw() {
+            // NÚCLEO
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, 8 * this.mass, 0, Math.PI * 2); 
+            
+            if (this.isIonized) {
+                ctx.fillStyle = '#ef4444'; // Red-500
+                // Glow más intenso para iones
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = 'rgba(239, 68, 68, 0.6)';
+            } else {
+                ctx.fillStyle = this.color; 
+                ctx.shadowBlur = 0;
+            }
+            ctx.fill();
+            
+            if (this.isIonized) {
+                ctx.fillStyle = 'rgba(255,255,255,0.9)';
+                ctx.font = 'bold 10px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('+', this.x, this.y);
+            }
+            ctx.shadowBlur = 0;
+
+            // ELECTRÓN
+            ctx.beginPath();
+            ctx.arc(this.electronX, this.electronY, 3, 0, Math.PI * 2);
+            ctx.fillStyle = '#fde047'; // Yellow-300
+            if (this.isIonized) {
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = 'rgba(253, 224, 71, 0.8)';
+            }
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // Enlace visible (solo neutros)
+            if (!this.isIonized) {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.electronX, this.electronY);
+                ctx.stroke();
+            }
+        }
+    }
+
+    function init() {
+        resize();
+        particles = [];
+        for (let i = 0; i < particleCount; i++) {
+            particles.push(new Atom());
+        }
+    }
+
+    function animate() {
+        // Fondo con rastro muy sutil para efecto de movimiento fluido
+        ctx.fillStyle = '#020617'; 
+        ctx.fillRect(0, 0, width, height);
+
+        // Efecto visual de calor ambiental (Glow global)
+        if (sliderValue > 40) {
+            const opacity = (sliderValue - 40) / 300; // Más sutil
+            const gradient = ctx.createRadialGradient(width/2, height/2, 10, width/2, height/2, Math.max(width, height));
+            gradient.addColorStop(0, `rgba(239, 68, 68, ${opacity})`);
+            gradient.addColorStop(1, 'rgba(2, 6, 23, 0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, width, height);
+        }
+
+        let ionizedCount = 0;
+        particles.forEach(p => {
+            p.update();
+            p.draw();
+            if (p.isIonized) ionizedCount++;
+        });
+
+        updateUI(ionizedCount);
+        requestAnimationFrame(animate);
+    }
+
+    function updateUI(ionizedCount) {
+        const percent = Math.round((ionizedCount / particleCount) * 100);
+        
+        // Escala de temperatura ajustada
+        if (sliderValue < 10) {
+            temperatureC = 20 + (sliderValue * 10); 
+        } else {
+            temperatureC = 100 + ((sliderValue - 10) * 165); 
+        }
+        
+        tempValue.innerText = temperatureC.toLocaleString('es-ES') + " °C";
+        
+        if (percent < 5) {
+            statusText.innerText = "ESTADO: GAS";
+            statusText.className = "status-text text-blue-400";
+            ionizationText.innerText = `IONIZACIÓN: ${percent}% (Neutro)`;
+        } else if (percent < 50) {
+            statusText.innerText = "TRANSICIÓN";
+            statusText.className = "status-text text-purple-400";
+            ionizationText.innerText = `IONIZACIÓN: ${percent}% (Parcial)`;
+        } else {
+            statusText.innerText = "PLASMA";
+            statusText.className = "status-text text-red-500 animate-pulse";
+            ionizationText.innerText = `IONIZACIÓN: ${percent}% (Total)`;
+        }
+    }
+
+    slider.addEventListener('input', (e) => {
+        sliderValue = parseInt(e.target.value);
+    });
+
+    fieldToggle.addEventListener('change', (e) => {
+        electricFieldActive = e.target.checked;
+        electricFieldUI.style.opacity = electricFieldActive ? '1' : '0';
+    });
+    
+    resetBtn.addEventListener('click', () => {
+        sliderValue = 0;
+        slider.value = 0;
+        electricFieldActive = false;
+        fieldToggle.checked = false;
+        electricFieldUI.style.opacity = '0';
+        init();
+        updateUI(0);
+    });
+
+    init();
+    animate();
+
+</script>
+</body>
+</html>
